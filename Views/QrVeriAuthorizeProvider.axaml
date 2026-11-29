@@ -1,0 +1,38 @@
+<ci:AuthorizeProviderControlBase xmlns="https://github.com/avaloniaui"
+                                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                xmlns:ci="http://classisland.tech/schemas/xaml/core"
+                                xmlns:models="clr-namespace:QrVeri.Models"
+                                x:TypeArguments="models:QrVeriSettings"
+                                x:Class="QrVeri.Views.QrVeriAuthorizeProvider"
+                                Loaded="Control_OnLoaded"
+                                Unloaded="Control_OnUnloaded">
+    <StackPanel Spacing="10" Margin="0,8,0,0">
+        <TextBlock x:Name="StatusText" TextWrapping="Wrap" FontSize="13" />
+
+        <StackPanel x:Name="EditPanel" Spacing="8" IsVisible="False">
+            <TextBlock Text="凭证设置" FontWeight="Medium" />
+            <TextBlock Text="默认验证摄像头" />
+            <ComboBox x:Name="CameraComboBox" HorizontalAlignment="Stretch"
+                      SelectionChanged="CameraComboBox_OnSelectionChanged" />
+            <TextBox x:Name="CameraIndexBox" Watermark="手动指定序号：-1 自动探测，0-7 指定摄像头"
+                     TextChanged="CameraIndexBox_OnTextChanged" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="RefreshCamerasButton" Content="重新检测" Click="RefreshCamerasButton_OnClick" />
+                <Button x:Name="TestCameraButton" Content="测试预览" Click="TestCameraButton_OnClick" />
+            </StackPanel>
+            <Image x:Name="EditPreviewImage" MaxHeight="150" Stretch="Uniform" />
+            <TextBlock x:Name="CameraHintText" TextWrapping="Wrap" FontSize="12" />
+            <Button x:Name="GenerateButton" Content="生成新凭证二维码" HorizontalAlignment="Stretch" Click="GenerateButton_OnClick" />
+            <Image x:Name="QrImage" MaxHeight="180" Stretch="Uniform" />
+            <Button x:Name="SaveButton" Content="保存二维码为 PNG" HorizontalAlignment="Stretch" IsEnabled="False" Click="SaveButton_OnClick" />
+            <Button x:Name="ImportButton" Content="从摄像头录入已有二维码" HorizontalAlignment="Stretch" Click="ImportButton_OnClick" />
+            <Button x:Name="ClearButton" Content="清除当前凭证" HorizontalAlignment="Stretch" Click="ClearButton_OnClick" />
+            <TextBlock x:Name="WarningText" TextWrapping="Wrap" Foreground="#BA7517" FontSize="12" />
+        </StackPanel>
+
+        <StackPanel x:Name="VerifyPanel" Spacing="8" IsVisible="False">
+            <Image x:Name="CameraImage" MaxHeight="200" Stretch="Uniform" />
+            <Button x:Name="ScanButton" Content="停止扫描" HorizontalAlignment="Stretch" Click="ScanButton_OnClick" />
+        </StackPanel>
+    </StackPanel>
+</ci:AuthorizeProviderControlBase>

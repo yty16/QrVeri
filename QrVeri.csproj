@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>QrVeri</AssemblyName>
+    <RootNamespace>QrVeri</RootNamespace>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <CreateCipx>true</CreateCipx>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <ClassIslandPluginSdkVersion>2.0.3.2</ClassIslandPluginSdkVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ClassIsland.PluginSdk" Version="$(ClassIslandPluginSdkVersion)">
+      <ExcludeAssets>runtime; native</ExcludeAssets>
+    </PackageReference>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
+    <PackageReference Include="OpenCvSharp4" Version="4.10.0.20240615" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.10.0.20240615" />
+    <PackageReference Include="Net.Codecrete.QrCodeGenerator" Version="2.0.6" />
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="manifest.yml"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
+    <None Update="icon.png"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
+    <None Update="README.md"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
+    <None Update="LICENSE"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
+  </ItemGroup>
+
+  <Target Name="CopyNativeOpenCv" AfterTargets="Build">
+    <Copy SourceFiles="$(OutDir)runtimes\win-x64\native\OpenCvSharpExtern.dll"
+          DestinationFiles="$(OutDir)OpenCvSharpExtern.dll"
+          Condition="Exists('$(OutDir)runtimes\win-x64\native\OpenCvSharpExtern.dll')" />
+    <Copy SourceFiles="$(OutDir)runtimes\win-x64\native\opencv_videoio_ffmpeg4100_64.dll"
+          DestinationFiles="$(OutDir)opencv_videoio_ffmpeg4100_64.dll"
+          Condition="Exists('$(OutDir)runtimes\win-x64\native\opencv_videoio_ffmpeg4100_64.dll')" />
+  </Target>
+
+  <PropertyGroup>
+    <ClassIslandPluginId>QrVeri</ClassIslandPluginId>
+    <ClassIslandPluginsDir Condition="'$(ClassIslandPluginsDir)' == ''">D:\software\ClassIsland_app_windows_x64_full_singleFile\data\Plugins</ClassIslandPluginsDir>
+    <ClassIslandDeployDir>$(ClassIslandPluginsDir)\$(ClassIslandPluginId)</ClassIslandDeployDir>
+    <ClassIslandProcessName Condition="'$(ClassIslandProcessName)' == ''">ClassIsland.Desktop.exe</ClassIslandProcessName>
+    <DeployToClassIsland Condition="'$(DeployToClassIsland)' == ''">true</DeployToClassIsland>
+  </PropertyGroup>
+
+  <Target Name="DeployToClassIslandPlugins" AfterTargets="CopyNativeOpenCv"
+          Condition="'$(DeployToClassIsland)' == 'true' And Exists('$(ClassIslandPluginsDir)')">
+    <Exec Command="tasklist /FI &quot;IMAGENAME eq $(ClassIslandProcessName)&quot; /NH"
+          ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_CiProcList" />
+    </Exec>
+    <PropertyGroup>
+      <_CiRunning>false</_CiRunning>
+      <_CiRunning Condition="$(_CiProcList.Contains('$(ClassIslandProcessName)'))">true</_CiRunning>
+    </PropertyGroup>
+    <Message Importance="high" Condition="'$(_CiRunning)' == 'true'"
+             Text="[部署跳过] ClassIsland 正在运行，插件 dll 被占用。请退出后重新构建：$(ClassIslandDeployDir)" />
+    <ItemGroup Condition="'$(_CiRunning)' != 'true'">
+      <_CiStale Include="$(ClassIslandDeployDir)\*.dll" />
+      <_CiStale Include="$(ClassIslandDeployDir)\*.pdb" />
+      <_CiStale Include="$(ClassIslandDeployDir)\*.deps.json" />
+      <_CiStale Include="$(ClassIslandDeployDir)\*.runtimeconfig.json" />
+      <_CiStale Include="$(ClassIslandDeployDir)\runtimes\**\*.*" />
+      <_CiDeploy Include="$(OutDir)**\*.*" Exclude="$(OutDir)**\*.cipx;$(OutDir)runtimes\win-x86\**\*.*" />
+    </ItemGroup>
+    <Delete Files="@(_CiStale)" Condition="'$(_CiRunning)' != 'true'" ContinueOnError="true" />
+    <MakeDir Directories="$(ClassIslandDeployDir)" Condition="'$(_CiRunning)' != 'true'" />
+    <Copy SourceFiles="@(_CiDeploy)"
+          DestinationFiles="@(_CiDeploy->'$(ClassIslandDeployDir)\%(RecursiveDir)%(Filename)%(Extension)')"
+          Condition="'$(_CiRunning)' != 'true'" ContinueOnError="true" />
+    <Message Importance="high" Condition="'$(_CiRunning)' != 'true'"
+             Text="[已部署] @(_CiDeploy->Count()) 个文件 -> $(ClassIslandDeployDir)（用户数据已保留）" />
+  </Target>
+
+</Project>
